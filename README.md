@@ -2,13 +2,13 @@
 
 Client-side, cosmetic-only mod for Minecraft Java 1.21.11 on Fabric. Nothing is sent to the server.
 
-**Status: not yet compiled or run in Minecraft.** Only the Minecraft-independent code is tested.
+**Status:** builds on GitHub Actions and passes an in-game smoke test (software rendering). Not yet tried on a real
+graphics card, with Sodium or Iris, or on a multiplayer server.
 
-## Get the JAR without a computer
-1. Create a GitHub repository (private is fine).
-2. Upload the contents of this folder, including the hidden `.github` folder, so `build.gradle` is at the root.
-3. Open **Actions > build > Run workflow**. A green run has a `nebula-visuals-jar` download.
-4. If it fails, send the error log back so it can be fixed.
+## Get the JAR
+Open **Actions**, pick the newest green **build** run, and download `nebula-visuals-jar` at the bottom (sign in to
+GitHub). Unzip it; the file without `sources` in its name is the mod. Screenshots from the test are on the
+`ci-screenshots` branch.
 
 On a computer: install JDK 21 or newer, then run `./gradlew build`. The JAR is in `build/libs/`.
 
@@ -23,6 +23,8 @@ ModMenu, Sodium and Iris are optional.
 | F12 | Overlay editor |
 | F10 | Hide or show overlays |
 | F8 | Panic: vanilla visuals; press again to restore |
+| K | Limo on or off (F5 to see it) |
+| J | Limo: bounce or ride |
 
 **Overlay editor:** drag to move, scroll to resize. A add, Del remove, PgUp/PgDn reorder, Tab next,
 `[` `]` opacity, `+` `-` size, arrows nudge, L lock, H disable, Space pause, Ctrl+S save layout,
@@ -38,11 +40,22 @@ Press F12, then A, and pick a PNG, JPG, GIF, MP4 or WebM. Files placed in
 `config/nebulavisuals/overlays/` are stored by name, so layouts stay portable.
 MP4/WebM need `ffmpeg` on your PATH (silent, up to 300 frames at 15 fps, 480 px).
 
+## Larp tab
+Everything here is drawn on your screen only. **LARP MODE** turns all the showy effects on at once.
+
+| Module | What it does |
+|---|---|
+| Limo | An original two-tone saloon. *Bounce*: your model hops on the hood, arms up. *Ride*: it sits inside and the car follows your walking. Your real position, speed and hitbox stay vanilla |
+| Money Rain, Drip | falling notes; gold chain, shades, crown |
+| Jump Rings, Hit Sparks | effects when you jump or hit something |
+| Name and Skin | type a name, pick a 64x64 PNG skin. Only you see them; your account and what others see are unchanged |
+| Glow Banner, Speedometer | caption text and a speed readout |
+
 ## Every option
 | Module | Options (default) |
 |---|---|
 | Overlays (on) | max file size 25 MB, max decoded size 512 px, max frames 200 |
-| Custom Sky (off) | style gradient/nebula/aurora/voronoi/storm/galaxy/caustic (nebula); zenith, horizon and effect colours; stars 900; twinkle 0.5; speed 1; image (none); image opacity 0.6; overworld on; other sky dimensions on; excluded ids |
+| Custom Sky (off) | style gradient/nebula/aurora/voronoi/storm/galaxy/caustic/billow (nebula); zenith, horizon and effect colours; stars 900; twinkle 0.5; speed 1; image (none); image opacity 0.6; overworld on; other sky dimensions on; excluded ids |
 | Main Menu (on) | nebula image as background (off), "Vanilla menu" link (on) |
 | Wings (off) | colour and opacity, size |
 | Headwear (off) | flame horns (on) and colour, halo (off) and colour, cone (off) and colour |
