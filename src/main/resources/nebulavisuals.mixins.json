@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.nebula.visuals.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["FogRendererMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

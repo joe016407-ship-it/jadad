@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "nebulavisuals",
+  "version": "${version}",
+  "name": "Nebula Visuals",
+  "description": "Cosmetic overlays, HUD, skies and wings. Visual only.",
+  "authors": ["You"],
+  "license": "All-Rights-Reserved",
+  "icon": "assets/nebulavisuals/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.nebula.visuals.NebulaClient"],
+    "modmenu": ["dev.nebula.visuals.compat.ModMenuIntegration"]
+  },
+  "mixins": ["nebulavisuals.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.18.1",
+    "minecraft": "1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  },
+  "suggests": {
+    "modmenu": "*",
+    "sodium": "*",
+    "iris": "*"
+  }
+}
