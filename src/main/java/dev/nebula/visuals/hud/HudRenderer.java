@@ -1,6 +1,7 @@
 package dev.nebula.visuals.hud;
 
 import dev.nebula.visuals.NebulaClient;
+import dev.nebula.visuals.config.Category;
 import dev.nebula.visuals.config.Config;
 import dev.nebula.visuals.config.Module;
 import dev.nebula.visuals.config.Modules;
@@ -94,8 +95,16 @@ public final class HudRenderer {
         leftCps = l + " CPS";
         rightCps = r + " CPS";
         activeNames.clear();
-        for (Module m : Modules.ALL) if (m.enabled) activeNames.add(m.name);
-        countText = activeNames.size() + " / " + Modules.ALL.size() + " active";
+        // only the effects: HUD pieces are already visible on screen
+        int effects = 0, on = 0;
+        for (Module m : Modules.ALL) {
+            if (m.category == Category.HUD || m.category == Category.CONFIG) continue;
+            effects++;
+            if (!m.enabled) continue;
+            on++;
+            if (activeNames.size() < 10) activeNames.add(m.name);
+        }
+        countText = on + " / " + effects + " effects";
         if (mc.player != null) {
             for (int i = 0; i < ARMOR.length; i++) {
                 ItemStack s = mc.player.getEquippedStack(ARMOR[i]);

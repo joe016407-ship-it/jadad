@@ -85,6 +85,17 @@ public final class SmokeTest implements FabricClientGameTest {
             context.waitTicks(5);
             context.takeScreenshot("14-sparks-ring");
 
+            // daylight side views: the car keeps its heading while the camera turns round it
+            world.getServer().runCommand("time set noon");
+            context.runOnClient(client -> {
+                client.player.setYaw(client.player.getYaw() + 75);
+                client.player.setPitch(12);
+                client.options.setPerspective(Perspective.THIRD_PERSON_BACK);
+            });
+            shot(context, "15-day-side-ride");
+            context.runOnClient(client -> Modules.carMode.text = "bounce");
+            shot(context, "16-day-side-bounce");
+
             context.setScreen(() -> new ClickGuiScreen(null));
             shot(context, "06-click-gui");
             context.setScreen(() -> new HudEditorScreen(null));
