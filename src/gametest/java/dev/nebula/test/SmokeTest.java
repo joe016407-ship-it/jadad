@@ -24,12 +24,12 @@ import net.minecraft.client.option.Perspective;
 public final class SmokeTest implements FabricClientGameTest {
     @Override
     public void runTest(ClientGameTestContext context) {
-        context.getInput().resizeWindow(1600, 900);
         context.setScreen(MenuScreen::new);
         shot(context, "01-main-menu");
 
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
             world.getClientWorld().waitForChunksRender();
+            context.getInput().resizeWindow(1600, 900); // after loading: software rendering is slow
             shot(context, "02-hud-default");
 
             context.runOnClient(client -> {
