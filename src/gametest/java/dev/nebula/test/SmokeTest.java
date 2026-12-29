@@ -15,7 +15,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import javax.imageio.ImageIO;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
-import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.gui.screen.TitleScreen;
@@ -25,6 +24,7 @@ import net.minecraft.client.option.Perspective;
 public final class SmokeTest implements FabricClientGameTest {
     @Override
     public void runTest(ClientGameTestContext context) {
+        context.getInput().resizeWindow(1600, 900);
         context.setScreen(MenuScreen::new);
         shot(context, "01-main-menu");
 
@@ -89,6 +89,7 @@ public final class SmokeTest implements FabricClientGameTest {
             // daylight side views: the car keeps its heading while the camera turns round it
             world.getServer().runCommand("time set noon");
             context.runOnClient(client -> {
+                Modules.identity.enabled = false; // the plain account skin for the daylight views
                 client.player.setYaw(client.player.getYaw() + 75);
                 client.player.setPitch(12);
                 client.options.setPerspective(Perspective.THIRD_PERSON_BACK);
@@ -96,6 +97,12 @@ public final class SmokeTest implements FabricClientGameTest {
             shot(context, "15-day-side-ride");
             context.runOnClient(client -> Modules.carMode.text = "bounce");
             shot(context, "16-day-side-bounce");
+            // three-quarter view from the front
+            context.runOnClient(client -> {
+                client.player.setYaw(client.player.getYaw() + 70);
+                client.player.setPitch(18);
+            });
+            shot(context, "17-day-front-bounce");
 
             context.setScreen(() -> new ClickGuiScreen(null));
             shot(context, "06-click-gui");
@@ -131,6 +138,6 @@ public final class SmokeTest implements FabricClientGameTest {
 
     private static void shot(ClientGameTestContext context, String name) {
         context.waitTicks(30);
-        context.takeScreenshot(TestScreenshotOptions.of(name).withSize(1600, 900));
+        context.takeScreenshot(name);
     }
 }

@@ -84,7 +84,7 @@ public final class Modules {
     // Larp
     public static final Setting carMode = choice("mode", "Mode", "bounce", "bounce", "ride");
     public static final Setting carPaint = color("paint", "Lower paint", 0xFF101014);
-    public static final Setting carUpper = color("upper", "Upper paint", 0xFF6B0F1E);
+    public static final Setting carUpper = color("upper", "Upper paint", 0xFFB0122E);
     public static final Setting carUnderglow = bool("underglow", "Neon underglow", true);
     public static final Setting carGlow = color("glow", "Neon colour", 0xFF9B4DFF);
     public static final Setting carRainbow = bool("rainbow", "Rainbow neon", false);

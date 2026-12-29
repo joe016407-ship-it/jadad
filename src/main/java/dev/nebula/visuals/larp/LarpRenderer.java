@@ -164,7 +164,7 @@ public final class LarpRenderer {
         int clear = color & 0xFFFFFF;
         if (Modules.carUnderglow.on()) {
             // a soft pool of light: bright ring at the sills fading to nothing
-            int mid = ColorMath.fade(color, 0.75f);
+            int mid = ColorMath.fade(color, 0.4f);
             for (int i = 0; i < 32; i++) {
                 double a = i * Math.PI / 16, b = (i + 1) * Math.PI / 16;
                 float[] p = {(float) Math.cos(a) * 0.9f, 0, (float) Math.sin(a) * 2.0f, (float) Math.cos(b) * 0.9f, 0, (float) Math.sin(b) * 2.0f,
