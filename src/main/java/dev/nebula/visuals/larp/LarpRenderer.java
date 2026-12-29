@@ -6,10 +6,14 @@ import dev.nebula.visuals.render.ColorMath;
 import java.util.Random;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.Camera;
+import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayers;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Vec3d;
 
 /** The car, the money rain, jump rings and hit sparks. All client-side decoration. */
@@ -17,6 +21,9 @@ public final class LarpRenderer {
     private LarpRenderer() {}
 
     private static final Quads solid = new Quads();
+    private static final Identifier WHITE = NebulaClient.id("textures/fx/white.png"), NOTE = NebulaClient.id("textures/fx/note.png"),
+            GLOW = NebulaClient.id("textures/fx/glow.png");
+    private static final float[] right = new float[3], up = new float[3];
     private static final Random random = new Random();
     private static final int BILLS = 140, RINGS = 8, SPARKS = 160, RING_LIFE = 14, SPARK_LIFE = 12;
     private static final float[][] bills = new float[BILLS][4]; // x, y, z, phase (x and z around the player)
@@ -106,11 +113,21 @@ public final class LarpRenderer {
         float dip = LarpState.bouncing() ? (float) Math.pow(1 - LarpState.hop(), 3) * 0.14f : 0;
         float cy = py - dip;
         if (car) {
-            CarModel.build((p, color) -> solid.add(place(p, cx, cy, cz, sin, cos), color),
-                    Modules.carPaint.argb() | 0xFF000000, Modules.carUpper.argb() | 0xFF000000, LarpState.spin(delta));
+            // the camera sits at the origin; express it in the car's own axes for reflections
+            CarModel.Look look = new CarModel.Look(Modules.carPaint.argb() | 0xFF000000, Modules.carUpper.argb() | 0xFF000000,
+                    Modules.carUnderglow.on() ? neon() : 0, -cx * cos - cz * sin, -cy, cx * sin - cz * cos);
+            VertexConsumer body = context.consumers().getBuffer(RenderLayers.entityCutoutNoCull(WHITE));
+            CarModel.build((p, colors) -> {
+                float[] w = place(p, cx, cy, cz, sin, cos);
+                if (colors[0] >>> 24 == 255) textured(e, body, w, colors, 0.5f);
+                else solid.add(w, colors[0]); // glass, blended afterwards
+            }, look, LarpState.spin(delta));
         }
-        if (NebulaClient.active(Modules.money)) money(px, py, pz, delta);
+        if (NebulaClient.active(Modules.money)) {
+            money(e, context.consumers().getBuffer(RenderLayers.entityCutoutNoCull(NOTE)), px, py, pz, delta);
+        }
         solid.draw(e, context.consumers().getBuffer(RenderLayers.debugQuads()));
+        halos(e, context, camera, car, cx, cy, cz, sin, cos, delta);
 
         VertexConsumer glow = context.consumers().getBuffer(RenderLayers.lightning());
         if (car) carGlow(e, glow, cx, py + 0.03f, cz, sin, cos);
@@ -143,7 +160,7 @@ public final class LarpRenderer {
 
     private static void carGlow(MatrixStack.Entry e, VertexConsumer v, float cx, float cy, float cz, float sin, float cos) {
         float time = System.currentTimeMillis() % 100_000L / 1000f;
-        int color = Modules.carRainbow.on() ? ColorMath.hsv(time * 0.15f % 1, 0.85f, 1, 255) : Modules.carGlow.argb() | 0xFF000000;
+        int color = neon();
         int clear = color & 0xFFFFFF;
         if (Modules.carUnderglow.on()) {
             // a soft pool of light: bright ring at the sills fading to nothing
@@ -163,7 +180,7 @@ public final class LarpRenderer {
         int beam = 0x50FFF2C0, none = 0x00FFF2C0;
         for (int side = -1; side <= 1; side += 2) {
             float x = side * 0.62f;
-            Quads.glow(e, v, place(new float[]{x - 0.14f, 0.56f, 2.03f, x + 0.14f, 0.56f, 2.03f, x + 0.7f, 0.05f, 6f, x - 0.7f, 0.05f, 6f},
+            Quads.glow(e, v, place(new float[]{x - 0.14f, 0.56f, 2.2f, x + 0.14f, 0.56f, 2.2f, x + 0.7f, 0.05f, 6f, x - 0.7f, 0.05f, 6f},
                     cx, cy, cz, sin, cos), beam, beam, none, none);
         }
         if (Modules.carFlames.on()) {
@@ -171,28 +188,82 @@ public final class LarpRenderer {
             float length = (float) Math.min(1.6, 0.25 + LarpState.speed() * 0.2) * (0.6f + flicker);
             for (int side = -1; side <= 1; side += 2) {
                 float x = side * 0.45f;
-                Quads.glow(e, v, place(new float[]{x, 0.22f, -2.04f, x, 0.42f, -2.04f, x, 0.33f, -2.04f - length, x, 0.31f, -2.04f - length},
+                Quads.glow(e, v, place(new float[]{x, 0.22f, -2.21f, x, 0.42f, -2.21f, x, 0.33f, -2.21f - length, x, 0.31f, -2.21f - length},
                         cx, cy, cz, sin, cos), 0xFFFFD27A, 0xFFFFD27A, clear, clear);
-                Quads.glow(e, v, place(new float[]{x - 0.09f, 0.32f, -2.04f, x + 0.09f, 0.32f, -2.04f, x, 0.32f, -2.04f - length, x, 0.32f, -2.04f - length},
+                Quads.glow(e, v, place(new float[]{x - 0.09f, 0.32f, -2.21f, x + 0.09f, 0.32f, -2.21f, x, 0.32f, -2.21f - length, x, 0.32f, -2.21f - length},
                         cx, cy, cz, sin, cos), color, color, clear, clear);
             }
         }
     }
 
-    private static void money(float px, float py, float pz, float delta) {
-        int count = Math.min(BILLS, Modules.moneyAmount.i()), green = Modules.moneyColor.argb() | 0xFF000000;
-        int light = ColorMath.mix(green, 0xFFFFFFFF, 0.55f);
+    private static void money(MatrixStack.Entry e, VertexConsumer v, float px, float py, float pz, float delta) {
+        int count = Math.min(BILLS, Modules.moneyAmount.i());
+        int tint = ColorMath.mix(Modules.moneyColor.argb() | 0xFF000000, 0xFFFFFFFF, 0.45f);
+        int[] colors = {tint, tint, tint, tint};
         float time = (ticks + delta) * 0.12f;
         for (int i = 0; i < count; i++) {
             float[] b = bills[i];
             float a = time + b[3], x = px + b[0] + (float) Math.sin(a) * 0.25f, y = py + b[1] - 0.09f * delta, z = pz + b[2];
             // a flat note that tumbles: long axis u, short axis v
-            float ux = (float) Math.cos(a * 0.7f) * 0.17f, uz = (float) Math.sin(a * 0.7f) * 0.17f;
-            float vy = (float) Math.cos(a * 1.3f) * 0.085f, vx = -uz * 0.5f * (float) Math.sin(a * 1.3f), vz = ux * 0.5f * (float) Math.sin(a * 1.3f);
-            solid.add(new float[]{x - ux - vx, y - vy, z - uz - vz, x + ux - vx, y - vy, z + uz - vz,
-                    x + ux + vx, y + vy, z + uz + vz, x - ux + vx, y + vy, z - uz + vz}, green);
-            solid.add(new float[]{x - ux * 0.3f, y, z - uz * 0.3f, x - vx * 0.7f, y - vy * 0.7f, z - vz * 0.7f,
-                    x + ux * 0.3f, y, z + uz * 0.3f, x + vx * 0.7f, y + vy * 0.7f, z + vz * 0.7f}, light);
+            float ux = (float) Math.cos(a * 0.7f) * 0.2f, uz = (float) Math.sin(a * 0.7f) * 0.2f;
+            float vy = (float) Math.cos(a * 1.3f) * 0.1f, vx = -uz * 0.5f * (float) Math.sin(a * 1.3f), vz = ux * 0.5f * (float) Math.sin(a * 1.3f);
+            textured(e, v, new float[]{x - ux - vx, y - vy, z - uz - vz, x + ux - vx, y - vy, z + uz - vz,
+                    x + ux + vx, y + vy, z + uz + vz, x - ux + vx, y + vy, z - uz + vz}, colors, -1);
+        }
+    }
+
+    private static final float[][] UV = {{0, 1}, {1, 1}, {1, 0}, {0, 0}};
+
+    /** One quad on an entity layer, fully lit. flat >= 0 samples a single texel. */
+    private static void textured(MatrixStack.Entry e, VertexConsumer v, float[] p, int[] colors, float flat) {
+        for (int k = 0; k < 4; k++) {
+            v.vertex(e, p[k * 3], p[k * 3 + 1], p[k * 3 + 2]).color(colors[k])
+                    .texture(flat < 0 ? UV[k][0] : flat, flat < 0 ? UV[k][1] : flat)
+                    .overlay(OverlayTexture.DEFAULT_UV).light(LightmapTextureManager.MAX_LIGHT_COORDINATE).normal(e, 0, 1, 0);
+        }
+    }
+
+    private static int neon() {
+        return Modules.carRainbow.on() ? ColorMath.hsv(System.currentTimeMillis() % 100_000L / 1000f * 0.15f % 1, 0.85f, 1, 255)
+                : Modules.carGlow.argb() | 0xFF000000;
+    }
+
+    /** A soft round light that always faces the camera. */
+    private static void halo(MatrixStack.Entry e, VertexConsumer v, float x, float y, float z, float radius, int color) {
+        float[] p = new float[12];
+        for (int k = 0; k < 4; k++) {
+            float a = (UV[k][0] * 2 - 1) * radius, b = (1 - UV[k][1] * 2) * radius;
+            p[k * 3] = x + right[0] * a + up[0] * b;
+            p[k * 3 + 1] = y + right[1] * a + up[1] * b;
+            p[k * 3 + 2] = z + right[2] * a + up[2] * b;
+        }
+        textured(e, v, p, new int[]{color, color, color, color}, -1);
+    }
+
+    private static void halos(MatrixStack.Entry e, WorldRenderContext context, Vec3d camera, boolean car,
+                              float cx, float cy, float cz, float sin, float cos, float delta) {
+        Camera view = MinecraftClient.getInstance().gameRenderer.getCamera();
+        double yaw = Math.toRadians(view.getYaw()), pitch = Math.toRadians(view.getPitch());
+        right[0] = (float) -Math.cos(yaw);
+        right[1] = 0;
+        right[2] = (float) -Math.sin(yaw);
+        up[0] = (float) (-Math.sin(yaw) * Math.sin(pitch));
+        up[1] = (float) Math.cos(pitch);
+        up[2] = (float) (Math.cos(yaw) * Math.sin(pitch));
+        VertexConsumer v = context.consumers().getBuffer(RenderLayers.entityTranslucentEmissive(GLOW));
+        if (car) {
+            for (int side = -1; side <= 1; side += 2) {
+                // local x and z of the head and tail lamps
+                float x = side * 0.5f;
+                halo(e, v, cx + x * cos - 2.23f * sin, cy + 0.64f, cz + x * sin + 2.23f * cos, 0.42f, 0x90E8F8FF);
+                halo(e, v, cx + x * cos + 2.23f * sin, cy + 0.72f, cz + x * sin - 2.23f * cos, 0.36f, 0xB0FF2540);
+            }
+        }
+        for (int i = 0; i < SPARKS; i++) {
+            if (sparkAge[i] >= SPARK_LIFE) continue;
+            double[] s = sparks[i];
+            halo(e, v, (float) (s[0] + s[3] * delta - camera.x), (float) (s[1] + s[4] * delta - camera.y), (float) (s[2] + s[5] * delta - camera.z),
+                    0.14f, ColorMath.fade(Modules.sparkColor.argb(), 1 - sparkAge[i] / (float) SPARK_LIFE));
         }
     }
 

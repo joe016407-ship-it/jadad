@@ -15,6 +15,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import javax.imageio.ImageIO;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.gui.screen.TitleScreen;
@@ -130,6 +131,6 @@ public final class SmokeTest implements FabricClientGameTest {
 
     private static void shot(ClientGameTestContext context, String name) {
         context.waitTicks(30);
-        context.takeScreenshot(name);
+        context.takeScreenshot(TestScreenshotOptions.of(name).withSize(1600, 900));
     }
 }

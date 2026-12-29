@@ -143,7 +143,9 @@ public final class Modules {
 
     /** One press: every showy effect at once. */
     public static void larpMode() {
-        for (Module x : new Module[]{sky, wings, ribbons, hats, car, money, drip, jumpRings, hitSparks, banner, speedo, vignette}) x.enabled = true;
+        for (Module x : new Module[]{sky, wings, ribbons, hats, car, money, drip, jumpRings, hitSparks, banner, vignette}) x.enabled = true;
+        // a clean picture for recording: the HUD boxes can be switched back on one by one
+        for (Module x : new Module[]{keystrokes, keybinds, moduleList, armor, cps, info, speedo}) x.enabled = false;
         skyStyle.text = "billow";
         skyTop.num = 0xFF12030AL;
         skyHorizon.num = 0xFF5A0F1EL;
