@@ -48,6 +48,8 @@ public final class HudRenderer {
             case ARMOR -> Modules.armor;
             case CPS -> Modules.cps;
             case INFO -> Modules.info;
+            case BANNER -> Modules.banner;
+            case SPEED -> Modules.speedo;
         };
     }
 
@@ -158,6 +160,8 @@ public final class HudRenderer {
             case MODULE_LIST -> moduleList(c, s[0], s[1]);
             case ARMOR -> armor(c, mc);
             case CPS -> pill(c, cpsText, s[0]);
+            case BANNER -> banner(c);
+            case SPEED -> speed(c);
             case INFO -> {
                 Ui.round(c, 0, 0, 16, 16, Ui.PANEL);
                 Ui.round(c, 4, 4, 8, 8, 2, Ui.accent());
@@ -180,8 +184,40 @@ public final class HudRenderer {
             }
             case ARMOR -> { s[0] = 4 * 28 + 4; s[1] = 32; }
             case CPS -> { s[0] = Ui.width(cpsText) + 12; s[1] = 16; }
+            case BANNER -> { s[0] = Ui.width(Modules.bannerText.text) * 3 + 12; s[1] = 34; }
+            case SPEED -> { s[0] = 74; s[1] = 34; }
             case INFO -> { s[0] = Ui.width(infoText) + 32; s[1] = 16; }
         }
+    }
+
+    /** Triple-size text with a soft halo made of faded copies. */
+    private static void banner(DrawContext c) {
+        float time = System.currentTimeMillis() % 100_000L / 1000f;
+        int color = Modules.bannerRainbow.on() ? ColorMath.hsv(time * 0.2f % 1, 0.7f, 1, 255) : Modules.bannerColor.argb() | 0xFF000000;
+        float pulse = 0.8f + 0.2f * (float) Math.sin(time * 4);
+        String text = Modules.bannerText.text;
+        c.getMatrices().pushMatrix();
+        c.getMatrices().translate(6, 5);
+        c.getMatrices().scale(3, 3);
+        for (int ring = 2; ring >= 1; ring--) {
+            int halo = ColorMath.fade(color, (ring == 2 ? 0.14f : 0.35f) * pulse);
+            for (int i = 0; i < 8; i++) {
+                c.getMatrices().pushMatrix();
+                c.getMatrices().translate((float) Math.cos(i * 0.785f) * ring * 0.55f, (float) Math.sin(i * 0.785f) * ring * 0.55f);
+                Ui.text(c, text, 0, 0, halo);
+                c.getMatrices().popMatrix();
+            }
+        }
+        Ui.text(c, text, 0, 0, ColorMath.mix(0xFFFFFFFF, color, 0.15f));
+        c.getMatrices().popMatrix();
+    }
+
+    private static void speed(DrawContext c) {
+        Ui.round(c, 0, 0, 74, 34, Ui.PANEL);
+        double kmh = dev.nebula.visuals.larp.LarpState.speed() * 3.6;
+        Ui.text(c, Math.round(kmh) + " km/h", 8, 8, Ui.TEXT);
+        Ui.round(c, 8, 22, 58, 5, 2, Ui.CARD);
+        Ui.round(c, 8, 22, (int) Math.round(58 * Math.min(1, kmh / 40)), 5, 2, Ui.accent());
     }
 
     private static void pill(DrawContext c, String text, int w) {

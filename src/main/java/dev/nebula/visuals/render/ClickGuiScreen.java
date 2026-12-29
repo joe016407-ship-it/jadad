@@ -45,6 +45,7 @@ public final class ClickGuiScreen extends Screen {
     private final Map<Module, Float> toggles = new HashMap<>();
     private final float[] hsv = new float[3];
     private Category category = Category.VISUALS;
+    private Setting typing;
     private String query = "";
     private DoubleConsumer dragging;
     private boolean rotating;
@@ -158,6 +159,13 @@ public final class ClickGuiScreen extends Screen {
             if (cy + ch >= clipTop && cy < clipBottom) card(c, m, x, cy, w, ch, isOpen, dt);
             cy += ch + 4;
         }
+        if (category == Category.LARP && query.isEmpty()) {
+            clippedButton(c, "LARP MODE: turn everything on", x, cy, w, 16, () -> {
+                Modules.larpMode();
+                Toast.show("Larp mode on. Press F5.");
+            });
+            cy += 20;
+        }
         if (category == Category.CONFIG && query.isEmpty()) {
             clippedButton(c, "Presets...", x, cy, w, 16, () -> client.setScreen(new PresetScreen(this)));
             clippedButton(c, "Reset everything", x, cy + 20, w, 16, () -> {
@@ -257,11 +265,13 @@ public final class ClickGuiScreen extends Screen {
                 if (openColors.contains(s)) picker(c, s, x, y + 14, w);
             }
             case TEXT -> {
-                boolean file = s == Modules.nebulaFile;
-                String shown = s.text.isEmpty() ? (file ? "Choose file..." : "Click to paste") : s.text;
-                button(c, shown, cx, y, cw, 13, false, () -> {
-                    if (file) FileDialogs.open("Nebula image", p -> s.text = p.toAbsolutePath().toString(), "*.png", "*.jpg", "*.jpeg");
-                    else s.text = client.keyboard.getClipboard().strip();
+                boolean file = s == Modules.nebulaFile || s == Modules.fakeSkin;
+                boolean focus = typing == s;
+                String shown = focus ? s.text + (System.currentTimeMillis() / 500 % 2 == 0 ? "_" : "")
+                        : s.text.isEmpty() ? (file ? "Choose file..." : "Click to type") : s.text;
+                button(c, shown, cx, y, cw, 13, focus, () -> {
+                    if (file) FileDialogs.open(s.label, p -> s.text = p.toAbsolutePath().toString(), "*.png", "*.jpg", "*.jpeg");
+                    else typing = s;
                 });
             }
         }
@@ -359,6 +369,7 @@ public final class ClickGuiScreen extends Screen {
     @Override
     public boolean mouseClicked(Click click, boolean doubled) {
         if (closing != 0) return true;
+        typing = null;
         if (previewW > 0 && Ui.inside(click.x(), click.y(), previewX, previewY, previewW, previewH)) {
             rotating = true;
             lastDragX = click.x();
@@ -400,7 +411,9 @@ public final class ClickGuiScreen extends Screen {
 
     @Override
     public boolean charTyped(CharInput input) {
-        if (query.length() < 24) {
+        if (typing != null) {
+            if (typing.text.length() < 64) typing.text += input.asString();
+        } else if (query.length() < 24) {
             query += input.asString();
             scroll = 0;
         }
@@ -409,6 +422,17 @@ public final class ClickGuiScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyInput input) {
+        if (typing != null) {
+            int code = input.getKeycode();
+            if (code == GLFW.GLFW_KEY_BACKSPACE && !typing.text.isEmpty()) typing.text = typing.text.substring(0, typing.text.length() - 1);
+            else if (code == GLFW.GLFW_KEY_ENTER || code == GLFW.GLFW_KEY_ESCAPE) typing = null;
+            else if (code == GLFW.GLFW_KEY_V && (org.lwjgl.glfw.GLFW.glfwGetKey(client.getWindow().getHandle(), GLFW.GLFW_KEY_LEFT_CONTROL) == GLFW.GLFW_PRESS
+                    || org.lwjgl.glfw.GLFW.glfwGetKey(client.getWindow().getHandle(), GLFW.GLFW_KEY_RIGHT_CONTROL) == GLFW.GLFW_PRESS)) {
+                String paste = typing.text + client.keyboard.getClipboard().strip();
+                typing.text = paste.substring(0, Math.min(64, paste.length()));
+            }
+            return true;
+        }
         if (input.getKeycode() == GLFW.GLFW_KEY_BACKSPACE) {
             if (!query.isEmpty()) query = query.substring(0, query.length() - 1);
         } else if (Keys.gui.matchesKey(input)) {

@@ -2,6 +2,7 @@ package dev.nebula.visuals.input;
 
 import dev.nebula.visuals.NebulaClient;
 import dev.nebula.visuals.compat.Paths;
+import dev.nebula.visuals.config.Modules;
 import dev.nebula.visuals.layers.LayerEditorScreen;
 import dev.nebula.visuals.render.ClickGuiScreen;
 import dev.nebula.visuals.render.Toast;
@@ -13,7 +14,7 @@ import org.lwjgl.glfw.GLFW;
 /** All rebindable under Options > Controls. */
 public final class Keys {
     private Keys() {}
-    public static KeyBinding gui, editor, toggleOverlays, panic;
+    public static KeyBinding gui, editor, toggleOverlays, panic, limo, limoMode;
 
     public static void register() {
         KeyBinding.Category category = KeyBinding.Category.create(NebulaClient.id("keys"));
@@ -21,6 +22,8 @@ public final class Keys {
         editor = add("editor", GLFW.GLFW_KEY_F12, category);
         toggleOverlays = add("overlays", GLFW.GLFW_KEY_F10, category);
         panic = add("panic", GLFW.GLFW_KEY_F8, category);
+        limo = add("limo", GLFW.GLFW_KEY_K, category);
+        limoMode = add("limo_mode", GLFW.GLFW_KEY_J, category);
     }
 
     private static KeyBinding add(String name, int key, KeyBinding.Category category) {
@@ -32,6 +35,14 @@ public final class Keys {
         while (editor.wasPressed()) if (client.currentScreen == null) client.setScreen(new LayerEditorScreen());
         while (toggleOverlays.wasPressed()) toggleOverlays();
         while (panic.wasPressed()) togglePanic();
+        while (limo.wasPressed()) {
+            Modules.car.enabled = !Modules.car.enabled;
+            Toast.show(Modules.car.enabled ? "Limo on (F5 to see it)" : "Limo off");
+        }
+        while (limoMode.wasPressed()) {
+            Modules.carMode.cycle();
+            Toast.show("Limo: " + Modules.carMode.text);
+        }
     }
 
     public static void toggleOverlays() {

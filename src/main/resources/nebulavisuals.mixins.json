@@ -2,6 +2,14 @@
   "required": true,
   "package": "dev.nebula.visuals.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["FogRendererMixin"],
-  "injectors": { "defaultRequire": 1 }
+  "client": [
+    "FogRendererMixin",
+    "NameMixin",
+    "SkinMixin",
+    "RidePoseMixin",
+    "BounceArmsMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
 }

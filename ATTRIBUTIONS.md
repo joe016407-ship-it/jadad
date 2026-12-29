@@ -20,7 +20,7 @@ Continuity LGPL-3.0; EntityCulling tr7zw Protective License; FabricSkyboxes MIT.
 repository could not be opened.
 
 ## Bundled third-party files
-- `font/inter.otf`: Inter, SIL Open Font License 1.1 (see `inter-LICENSE.txt`).
+- `font/inter.ttf`: Inter, SIL Open Font License 1.1 (see `inter_license.txt`), converted from OTF to TrueType outlines so Minecraft can load it.
 - Gradle wrapper: Apache-2.0.
 
 All textures and the sample GIF were generated for this project.

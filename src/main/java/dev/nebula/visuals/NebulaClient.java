@@ -6,6 +6,7 @@ import dev.nebula.visuals.cosmetics.Trails;
 import dev.nebula.visuals.cosmetics.WingsFeature;
 import dev.nebula.visuals.hud.HudRenderer;
 import dev.nebula.visuals.input.Keys;
+import dev.nebula.visuals.larp.LarpRenderer;
 import dev.nebula.visuals.overlay.OverlayManager;
 import dev.nebula.visuals.render.MenuScreen;
 import dev.nebula.visuals.sky.SkyRenderer;
@@ -45,10 +46,12 @@ public final class NebulaClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             Keys.tick(client);
             Trails.tick(client);
+            LarpRenderer.tick(client);
         });
         WorldRenderEvents.BEFORE_TRANSLUCENT.register(context -> {
             SkyRenderer.render(context);
             Trails.render(context);
+            LarpRenderer.render(context);
         });
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
             if (renderer instanceof PlayerEntityRenderer<?> player) helper.register(new WingsFeature(player));

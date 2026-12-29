@@ -6,7 +6,7 @@ import dev.nebula.visuals.render.ColorMath;
 public final class SkyShader {
     private SkyShader() {}
 
-    public static final int GRADIENT = 0, NEBULA = 1, AURORA = 2, VORONOI = 3, STORM = 4, GALAXY = 5, CAUSTIC = 6;
+    public static final int GRADIENT = 0, NEBULA = 1, AURORA = 2, VORONOI = 3, STORM = 4, GALAXY = 5, CAUSTIC = 6, BILLOW = 7;
 
     public static int styleIndex(String name) {
         return switch (name) {
@@ -16,6 +16,7 @@ public final class SkyShader {
             case "storm" -> STORM;
             case "galaxy" -> GALAXY;
             case "caustic" -> CAUSTIC;
+            case "billow" -> BILLOW;
             default -> GRADIENT;
         };
     }
@@ -65,6 +66,17 @@ public final class SkyShader {
                 float n = noise(sx * 1.7f + warp * 2, sz * 1.7f + warp * 2, t * 0.18f);
                 float ridge = 1 - Math.abs(n * 2 - 1);
                 amount = ridge * ridge * ridge * smooth(0f, 0.25f, up);
+            }
+            case BILLOW -> {
+                // twice-warped noise: thick rolling streaks with hot bright cores
+                float wx = fbm(x * 1.8f + t * 0.05f, y * 1.8f, z * 1.8f);
+                float wz = fbm(x * 1.8f, y * 1.8f - t * 0.04f, z * 1.8f + 5);
+                float n = fbm(x * 2.4f + wx * 3, y * 5 + wz * 3, z * 2.4f + wx * 2);
+                float ridge = 1 - Math.abs(n * 2 - 1);
+                float body = smooth(0.3f, 0.75f, n) * 0.55f;
+                amount = Math.min(1, body + ridge * ridge * ridge * ridge * 0.8f);
+                int lit = ColorMath.mix(base, glow, amount);
+                return ColorMath.mix(lit, 0xFFFFFFFF, smooth(0.9f, 1f, ridge) * body) | 0xFF000000;
             }
             default -> { }
         }

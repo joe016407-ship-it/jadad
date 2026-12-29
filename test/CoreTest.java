@@ -118,8 +118,8 @@ public class CoreTest {
         check(r.size() == 1, "ribbon teleport");
 
         // sky: render previews and time one full dome update
-        String[] styles = {"gradient", "nebula", "aurora", "voronoi", "storm", "galaxy", "caustic"};
-        int[] glows = {0, 0xFF9B6BFF, 0xFF34E07A, 0xFF3AA0FF, 0xFFE0606A, 0xFF4A8CFF, 0xFF35F0E0};
+        String[] styles = {"gradient", "nebula", "aurora", "voronoi", "storm", "galaxy", "caustic", "billow"};
+        int[] glows = {0, 0xFF9B6BFF, 0xFF34E07A, 0xFF3AA0FF, 0xFFE0606A, 0xFF4A8CFF, 0xFF35F0E0, 0xFFFF5A5A};
         for (int s = 0; s < styles.length; s++) {
             BufferedImage img = new BufferedImage(480, 180, BufferedImage.TYPE_INT_ARGB);
             for (int y = 0; y < 180; y++) for (int x = 0; x < 480; x++) {

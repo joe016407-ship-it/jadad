@@ -3,5 +3,7 @@
   "key.nebulavisuals.gui": "Open menu",
   "key.nebulavisuals.editor": "Open overlay editor",
   "key.nebulavisuals.overlays": "Toggle overlays",
-  "key.nebulavisuals.panic": "Panic (vanilla visuals)"
+  "key.nebulavisuals.panic": "Panic (vanilla visuals)",
+  "key.nebulavisuals.limo": "Limo on/off",
+  "key.nebulavisuals.limo_mode": "Limo: bounce or ride"
 }

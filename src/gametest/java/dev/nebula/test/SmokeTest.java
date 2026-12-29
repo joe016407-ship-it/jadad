@@ -3,10 +3,17 @@ package dev.nebula.test;
 import dev.nebula.visuals.NebulaClient;
 import dev.nebula.visuals.config.Modules;
 import dev.nebula.visuals.hud.HudEditorScreen;
+import dev.nebula.visuals.larp.LarpRenderer;
 import dev.nebula.visuals.layers.LayerEditorScreen;
 import dev.nebula.visuals.presets.PresetScreen;
 import dev.nebula.visuals.render.ClickGuiScreen;
 import dev.nebula.visuals.render.MenuScreen;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import javax.imageio.ImageIO;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -49,6 +56,35 @@ public final class SmokeTest implements FabricClientGameTest {
             });
             shot(context, "05-cosmetics-fog");
 
+            // the limo, both ways, with everything else on
+            context.runOnClient(client -> {
+                Modules.larpMode();
+                Modules.fog.enabled = false;
+                Modules.fakeName.text = "LarpKing";
+                Modules.fakeSkin.text = testSkin();
+                Modules.identity.enabled = true;
+                client.player.setYaw(35);
+                client.player.setPitch(15);
+                client.options.setPerspective(Perspective.THIRD_PERSON_FRONT);
+            });
+            shot(context, "10-limo-bounce");
+            context.waitTicks(4);
+            context.takeScreenshot("11-limo-bounce-later");
+            context.runOnClient(client -> {
+                Modules.carMode.text = "ride";
+                client.options.setPerspective(Perspective.THIRD_PERSON_BACK);
+                client.player.setPitch(30);
+            });
+            shot(context, "12-limo-ride");
+            context.getInput().holdKey(options -> options.forwardKey);
+            context.waitTicks(25);
+            context.takeScreenshot("13-limo-driving");
+            context.getInput().releaseKey(options -> options.forwardKey);
+            context.getInput().pressKey(options -> options.jumpKey);
+            context.runOnClient(client -> LarpRenderer.burst(client.player.getX() + 1.5, client.player.getY() + 1.5, client.player.getZ() + 1.5));
+            context.waitTicks(5);
+            context.takeScreenshot("14-sparks-ring");
+
             context.setScreen(() -> new ClickGuiScreen(null));
             shot(context, "06-click-gui");
             context.setScreen(() -> new HudEditorScreen(null));
@@ -63,6 +99,22 @@ public final class SmokeTest implements FabricClientGameTest {
         // the runner requires the vanilla title screen at the end
         NebulaClient.vanillaMenu = true;
         context.setScreen(TitleScreen::new);
+    }
+
+    /** A plain generated skin: gold body, so the override is easy to see. */
+    private static String testSkin() {
+        BufferedImage image = new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB);
+        for (int x = 0; x < 64; x++) for (int y = 0; y < 64; y++) {
+            boolean outer = (y >= 32 && y < 48) || (x >= 32 && y < 16) || (y >= 48 && (x < 16 || x >= 48));
+            image.setRGB(x, y, outer ? 0 : (x / 4 + y / 4) % 2 == 0 ? 0xFFE8B23A : 0xFFC98F1E);
+        }
+        try {
+            Path file = Files.createTempFile("skin", ".png");
+            ImageIO.write(image, "png", file.toFile());
+            return file.toString();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     private static void shot(ClientGameTestContext context, String name) {

@@ -26,6 +26,7 @@ public final class WingsFeature extends FeatureRenderer<PlayerEntityRenderState,
         MinecraftClient mc = MinecraftClient.getInstance();
         if (state.invisible || mc.player == null || state.id != mc.player.getId() || NebulaClient.panic) return;
         if (Modules.hats.enabled) hats(matrices, queue);
+        if (Modules.drip.enabled) drip(matrices, queue);
         if (!Modules.wings.enabled) return;
         float flap = (float) Math.sin(System.currentTimeMillis() % 100_000L / 300.0) * 0.25f + 0.5f;
         float scale = Modules.wingScale.f();
@@ -55,6 +56,56 @@ public final class WingsFeature extends FeatureRenderer<PlayerEntityRenderState,
             queue.submitCustom(matrices, RenderLayers.lightning(), (entry, v) -> flame(entry, v, t, Modules.flameColor.argb()));
         }
         matrices.pop();
+    }
+
+    private void drip(MatrixStack matrices, OrderedRenderCommandQueue queue) {
+        matrices.push();
+        getContextModel().head.applyTransform(matrices); // front of the face is -z
+        queue.submitCustom(matrices, RenderLayers.debugQuads(), (entry, v) -> {
+            if (Modules.shades.on()) {
+                int black = 0xF0101014, shine = 0xFF8FD8FF;
+                for (int s = -1; s <= 1; s += 2) {
+                    quad(entry, v, black, s * 0.03f, -0.30f, -0.265f, s * 0.21f, -0.30f, -0.265f, s * 0.19f, -0.21f, -0.265f, s * 0.05f, -0.21f, -0.265f);
+                    quad(entry, v, shine, s * 0.13f, -0.29f, -0.267f, s * 0.17f, -0.29f, -0.267f, s * 0.12f, -0.23f, -0.267f, s * 0.09f, -0.23f, -0.267f);
+                    quad(entry, v, black, s * 0.21f, -0.30f, -0.265f, s * 0.262f, -0.30f, -0.265f, s * 0.262f, -0.27f, -0.265f, s * 0.21f, -0.27f, -0.265f);
+                }
+                quad(entry, v, black, -0.04f, -0.29f, -0.265f, 0.04f, -0.29f, -0.265f, 0.04f, -0.265f, -0.265f, -0.04f, -0.265f, -0.265f);
+            }
+            if (Modules.crown.on() && !Modules.cone.on()) crown(entry, v);
+        });
+        matrices.pop();
+        if (!Modules.chain.on()) return;
+        matrices.push();
+        getContextModel().body.applyTransform(matrices);
+        queue.submitCustom(matrices, RenderLayers.debugQuads(), (entry, v) -> {
+            for (int i = 0; i <= 12; i++) {
+                float k = i / 12f, x = -0.2f + 0.4f * k, y = 0.02f + 0.3f * (1 - Math.abs(k * 2 - 1));
+                int gold = i % 2 == 0 ? 0xFFFFD24A : 0xFFC99417;
+                quad(entry, v, gold, x - 0.022f, y, -0.14f, x, y - 0.022f, -0.14f, x + 0.022f, y, -0.14f, x, y + 0.022f, -0.14f);
+            }
+            quad(entry, v, 0xFFFFD24A, -0.07f, 0.39f, -0.142f, 0, 0.31f, -0.142f, 0.07f, 0.39f, -0.142f, 0, 0.48f, -0.142f);
+            quad(entry, v, 0xFFEFFFFF, -0.025f, 0.39f, -0.145f, 0, 0.36f, -0.145f, 0.025f, 0.39f, -0.145f, 0, 0.43f, -0.145f);
+        });
+        matrices.pop();
+    }
+
+    private static void crown(MatrixStack.Entry e, VertexConsumer v) {
+        float r = 0.27f;
+        for (int side = 0; side < 4; side++) {
+            float c = side < 2 ? (side == 0 ? -r : r) : 0;
+            for (int i = 0; i < 3; i++) {
+                float a = -r + i * (2 * r / 3), b = a + 2 * r / 3, m = (a + b) / 2;
+                if (side < 2) {
+                    quad(e, v, 0xFFFFC83D, a, -0.53f, c, b, -0.53f, c, b, -0.62f, c, a, -0.62f, c);
+                    quad(e, v, 0xFFFFDD77, a, -0.62f, c, m, -0.74f, c, b, -0.62f, c, m, -0.62f, c);
+                } else {
+                    float x = side == 2 ? -r : r;
+                    quad(e, v, 0xFFE0A820, x, -0.53f, a, x, -0.53f, b, x, -0.62f, b, x, -0.62f, a);
+                    quad(e, v, 0xFFFFD050, x, -0.62f, a, x, -0.74f, m, x, -0.62f, b, x, -0.62f, m);
+                }
+            }
+        }
+        quad(e, v, 0xFFE5304D, -0.04f, -0.575f, -r - 0.003f, 0, -0.61f, -r - 0.003f, 0.04f, -0.575f, -r - 0.003f, 0, -0.54f, -r - 0.003f);
     }
 
     private static void quad(MatrixStack.Entry e, VertexConsumer v, int color, float... p) {
