@@ -39,3 +39,14 @@ java {
     sourceCompatibility = JavaVersion.VERSION_21
     targetCompatibility = JavaVersion.VERSION_21
 }
+
+// Launches the real game with the mod and walks through its screens (see src/gametest).
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = 'nebulavisuals-test'
+        enableGameTests = false
+        enableClientGameTests = true
+        eula = true
+    }
+}
